@@ -3,7 +3,7 @@
   <h1>BiliDesk</h1>
   <p>Your favorite Bilibili videos, on your desktop.</p>
   <p><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
-  <p><a href="https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.4">Download preview</a> · <a href="#getting-started">Getting started</a> · <a href="https://github.com/Cance1ed/BiliDesk/issues">Report an issue</a></p>
+  <p><a href="https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.5">Download preview</a> · <a href="#getting-started">Getting started</a> · <a href="https://github.com/Cance1ed/BiliDesk/issues">Report an issue</a></p>
 </div>
 
 An Electron live-wallpaper app with Bilibili playlists, favorite-folder subscriptions, collection imports, and synchronized portrait-video tiling. The current application interface is in Simplified Chinese.
@@ -15,7 +15,8 @@ An Electron live-wallpaper app with Bilibili playlists, favorite-folder subscrip
 
 ## Features
 
-- **Play automatically on launch (v0.6.1):** enabled by default, including upgrades. Start the first video in the active playlist when the app opens; an empty list stays idle. Disable it in Playback settings. Starting the app at OS login remains a separate opt-in setting.
+- **Shuffle and preview fixes (v0.6.5):** shuffle now chooses randomly when starting, restarting or skipping unavailable videos. Clicking a specific video's play button still plays that video. Media requests try Bilibili's backup CDN URLs after connection or HTTP errors, and preview errors distinguish loading, decoding and unsupported sources.
+- **Play automatically on launch (v0.6.1):** enabled by default, including upgrades. Start playback in the active playlist using the selected mode; an empty list stays idle. Disable it in Playback settings. Starting the app at OS login remains a separate opt-in setting.
 
 - **Anonymous playback:** BV/av IDs, video URLs, b23.tv short links, and specific video parts. Batch import, search, reorder, and deduplicate your playlist.
 - **Multiple playlists:** create, rename, copy, switch, and delete up to 20 local playlists. Each keeps its own videos, subscriptions, and cloud destination. Copies start with subscriptions and cloud sync disabled.
@@ -38,23 +39,23 @@ Tiling uses actual video dimensions and preserves aspect ratio; slight cropping 
 
 ## Download & platform status
 
-**[Windows x64 v0.6.4](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.4)** · **[macOS Apple Silicon v0.6.0](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.0)** — early previews; SHA-256 checksums are attached to each release. The original tested Windows v0.6.0 installer has also been added to its [release](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.0). The published Mac v0.6.0 binary does not include launch autoplay, new playlist editing, visibility pause or the progress line. These features are in the shared v0.6.4 source, but the newer Mac version has not yet been built or tested.
+**[Windows x64 v0.6.5](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.5)** · **[macOS Apple Silicon v0.6.0](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.0)** — early previews; SHA-256 checksums are attached to each release. The published Mac v0.6.0 binary does not include later autoplay, playlist editing, visibility pause, progress line or playback fixes. These features are in the shared v0.6.5 source, but the newer Mac version has not yet been built or tested.
 
-| Platform                                    | Status                                                                                                                                           |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| macOS Apple Silicon                         | v0.6.0 DMG built and tested: desktop layering below Finder icons, playback, portrait tiling, subscriptions                                       |
-| Windows 11 x64                              | v0.6.4 installer built and tested: smooth progress line, visibility pause/resume, settings persistence, playlists, autoplay, playback and tiling |
-| macOS Intel                                 | Not built or tested                                                                                                                              |
-| Windows 10 / mixed-DPI multi-monitor setups | Not fully validated                                                                                                                              |
+| Platform                                    | Status                                                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| macOS Apple Silicon                         | v0.6.0 DMG built and tested: desktop layering below Finder icons, playback, portrait tiling, subscriptions |
+| Windows 11 x64                              | v0.6.5 installer built and tested: random starts, failure skipping, CDN fallback and preview diagnostics   |
+| macOS Intel                                 | Not built or tested                                                                                        |
+| Windows 10 / mixed-DPI multi-monitor setups | Not fully validated                                                                                        |
 
 Installers are unsigned, and the macOS app is not notarized. On first launch macOS reports that it cannot verify the app: open **System Settings → Privacy & Security**, click **Open Anyway** next to BiliDesk, and confirm. Exit the previous version from the tray before upgrading; local configuration is retained.
 
-**Windows verification (2026-11-10):** v0.6.4 passed 56 offline tests and production/NSIS packaging. In a 500 ms packaged-video sample, the progress line changed on 181 of 181 sampled frames while only two `timeupdate` events occurred; the old implementation produced three positions in the equivalent regression. This is an observed test result, not a promised frame rate. Pause freezing, seek alignment, video reset, visibility pause/resume, tiling and disabling passed. Settings persistence, public subscriptions (28 videos), real playback, 2560×1440 coverage and all three startup scenarios also passed. Installer hashes match the tested payload. See [verification details and limits](docs/verification.md).
+**Windows verification (2026-12-07):** v0.6.5 passed 66 offline tests, production/NSIS packaging and packaged playback checks. Covered random launch/restart/next/failure skipping, explicit video selection, HTTP 403 recovery through a backup CDN, accurate preview errors and retry. A public video also decoded through real media requests. See [verification details and limits](docs/verification.md).
 
 ## Getting started
 
 1. In **我的壁纸 (My wallpapers)**, select a playlist or use **新建列表 (New playlist)**. Paste a link or BV/av ID and click **解析链接 (Parse link)** to add to the selected list.
-2. Select a video and click **启用动态壁纸 (Enable live wallpaper)**. Playback is muted by default.
+2. Click **启用动态壁纸 (Enable live wallpaper)** to start using the selected mode; shuffle picks randomly. Use a video's play button for an explicit selection. Playback is muted by default.
 3. Open **收藏夹 → 订阅收藏夹 (Favorites → Subscribe)** to subscribe to a particular user's folder. Log in to access private folders when permitted.
 4. Open **订阅合集 (Subscribed collections)** after login to import whole collections or selected videos.
 5. Expand **保存到账号收藏夹 (Save to account favorites)**. Use **新建收藏夹 (New folder)** and **新建并保存 (Create and save)**, or choose **已有收藏夹 · 仅追加 (Existing folder · append only)**. Automatic account writes are off until explicitly enabled and saved.
@@ -129,6 +130,8 @@ node scripts/smoke.mjs --packaged --playback --portrait
 node scripts/smoke.mjs --packaged --startup=enabled
 node scripts/smoke.mjs --packaged --startup=disabled
 node scripts/smoke.mjs --packaged --startup=empty
+node scripts/smoke.mjs --packaged --startup=shuffle # Deterministic random-launch regression
+node scripts/smoke.mjs --packaged --preview # CDN fallback, preview errors and shuffle controls
 node scripts/smoke.mjs --packaged --visibility # Windows native visibility + progress regression
 ```
 

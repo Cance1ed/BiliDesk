@@ -14,9 +14,9 @@ const {
 } = require('electron');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
-const { BilibiliClient, UA } = require('./bilibili.cjs');
+const { BilibiliClient } = require('./bilibili.cjs');
 const { Store } = require('./store.cjs');
-const { defaults, validateSettings, nextIndex, isMediaUrl } = require('./core.cjs');
+const { defaults, validateSettings, nextIndex } = require('./core.cjs');
 const { attachDesktop, inspectDesktopBounds } = require('./desktop.cjs');
 const { SubscriptionManager } = require('./subscriptions.cjs');
 const { CloudSync, normalizeCloudSync } = require('./cloud-sync.cjs');
@@ -24,6 +24,7 @@ const { normalizeLibrary, activePlaylist, createPlaylist, renamePlaylist } = req
 const { createFavoriteFolder } = require('./favorite-folder.cjs');
 const { removeVideos, moveVideo } = require('./playlist-edit.cjs');
 const { isDesktopHidden, desktopVisibilitySnapshot } = require('./desktop-visibility.cjs');
+const { fetchMedia } = require('./media-proxy.cjs');
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -94,9 +95,9 @@ const save = async () => {
   await store.save(library);
   cloudSync?.schedule();
 };
-function token(url, group) {
+function token(urls, group) {
   const key = randomBytes(24).toString('hex');
-  mediaTokens.set(key, { url, group });
+  mediaTokens.set(key, { urls, group });
   return `bilimedia://stream/${key}`;
 }
 function clearTokens(group) {
@@ -110,8 +111,8 @@ async function getStream(video, group) {
   if (mediaRequests.get(group) !== request) throw new Error('播放请求已取消');
   clearTokens(group);
   return {
-    video: token(stream.videoUrl, group),
-    audio: stream.audioUrl ? token(stream.audioUrl, group) : null,
+    video: token(stream.videoUrls || [stream.videoUrl], group),
+    audio: stream.audioUrl ? token(stream.audioUrls || [stream.audioUrl], group) : null,
     quality: stream.quality,
   };
 }
@@ -273,7 +274,9 @@ function stop(error = '') {
   emit();
 }
 async function start(id, auto = false) {
-  const video = library.playlist.find((v) => v.id === id) || (!id ? library.playlist[0] : null);
+  const video = id
+    ? library.playlist.find((v) => v.id === id)
+    : library.playlist[nextIndex(library.playlist.length, -1, library.settings.mode)];
   if (!video) throw new Error('请先添加并选择一个视频');
   if (!auto) failures.clear();
   manualPaused = false;
@@ -321,7 +324,7 @@ async function handleFailure(error) {
     return stop(error.message || '视频无法播放，请重新解析或登录后重试');
   playback.error = `${error.message || '当前视频无法播放'}；已跳过`;
   emit();
-  await start(available[0].id, true);
+  await start(available[nextIndex(available.length, -1, library.settings.mode)].id, true);
 }
 function togglePause() {
   if (!wallpaperWindow || !['playing', 'paused'].includes(playback.status)) return;
@@ -409,10 +412,13 @@ function handle(name, fn) {
 async function initialize() {
   store = new Store(app.getPath('userData'));
   if (startupSmoke)
-    await require(path.join(process.cwd(), 'scripts', 'startup-smoke.cjs')).seed(store, startupSmoke);
+    await require(path.join(process.cwd(), 'scripts', 'startup-smoke.cjs')).seed(
+      store,
+      startupSmoke,
+      BilibiliClient,
+    );
   library = await store.load();
-  const startupPlaylistId = library.activePlaylistId,
-    startupVideoId = library.playlist[0]?.id;
+  const startupPlaylistId = library.activePlaylistId;
   authSession = session.fromPartition('bilidesk-auth');
   mediaSession = session.fromPartition('bilidesk-media');
   for (const s of [session.defaultSession, authSession, mediaSession]) {
@@ -425,33 +431,7 @@ async function initialize() {
     const key = new URL(request.url).pathname.slice(1);
     const entry = mediaTokens.get(key);
     if (!entry) return new Response('Expired media', { status: 410 });
-    try {
-      let url = entry.url;
-      for (let i = 0; i < 4; i++) {
-        if (!isMediaUrl(url)) return new Response('Invalid media host', { status: 403 });
-        const headers = { Referer: 'https://www.bilibili.com/', 'User-Agent': UA };
-        const range = request.headers.get('range');
-        if (range) headers.Range = range;
-        const response = await mediaSession.fetch(url, {
-          headers,
-          redirect: 'manual',
-          signal: request.signal,
-        });
-        if (response.status >= 300 && response.status < 400 && response.headers.get('location')) {
-          url = new URL(response.headers.get('location'), url).href;
-          await response.body?.cancel();
-          continue;
-        }
-        const outputHeaders = new Headers();
-        for (const h of ['content-type', 'content-length', 'content-range', 'accept-ranges'])
-          if (response.headers.has(h)) outputHeaders.set(h, response.headers.get(h));
-        outputHeaders.set('Access-Control-Allow-Origin', '*');
-        return new Response(response.body, { status: response.status, headers: outputHeaders });
-      }
-      return new Response('Too many redirects', { status: 502 });
-    } catch {
-      return new Response('Media unavailable', { status: 502 });
-    }
+    return fetchMedia(entry.urls, request, (url, options) => mediaSession.fetch(url, options));
   });
   handle('bootstrap', () => snapshot());
   const bindPlaylist = () => {
@@ -822,18 +802,29 @@ async function initialize() {
   if (
     (!smoke || startupSmoke) &&
     library.settings.autoPlayOnLaunch &&
-    startupVideoId &&
-    library.playlist.some((video) => video.id === startupVideoId) &&
+    library.playlist.length > 0 &&
     library.activePlaylistId === startupPlaylistId &&
     generation === 0
   )
-    await start(startupVideoId, true);
+    await start(undefined, true);
   if (smoke) {
     try {
       const result = await mainWindow.webContents.executeJavaScript(
         `(async () => { const s = await window.bilidesk.bootstrap(); await new Promise((resolve, reject) => { let count = 0; const check = () => { if (document.querySelector('h1')) resolve(); else if (++count > 100) reject(new Error('UI did not render')); else setTimeout(check, 30); }; check(); }); return { platform: s.platform, count: s.playlist.length, title: document.querySelector('h1')?.textContent, isolated: typeof require === 'undefined' }; })()`,
       );
-      console.log('BILIDESK_SMOKE ' + JSON.stringify(result));
+      console.log('BILIDESK_SMOKE ' + JSON.stringify({ ...result, version: app.getVersion() }));
+      if (process.argv.includes('--smoke-preview')) {
+        await require(path.join(process.cwd(), 'scripts', 'preview-smoke.cjs'))({
+          mainWindow,
+          library,
+          bili,
+          mediaSession,
+          emit,
+          getPlayback: () => playback,
+        });
+        app.exit(0);
+        return;
+      }
       if (startupSmoke) {
         await require(path.join(process.cwd(), 'scripts', 'startup-smoke.cjs')).verify({
           scenario: startupSmoke,

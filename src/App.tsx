@@ -379,9 +379,9 @@ export default function App() {
                       stream={preview}
                       settings={settings}
                       controls
-                      onError={() => {
+                      onError={(error) => {
                         clearPreview();
-                        setNotice({ text: '预览加载失败，请检查网络或重新登录后重试', error: true });
+                        setNotice({ text: `预览失败：${error.message}`, error: true });
                       }}
                     />
                   ) : (
@@ -536,7 +536,7 @@ export default function App() {
                     <button
                       className="button primary"
                       disabled={!!busy || !selected}
-                      onClick={() => void startVideo(selected?.id)}
+                      onClick={() => void startVideo(settings.mode === 'shuffle' ? undefined : selected?.id)}
                     >
                       <Play size={19} />
                       启用动态壁纸

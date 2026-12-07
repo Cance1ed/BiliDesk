@@ -11,8 +11,21 @@ type Props = {
   progressBar?: boolean;
   onPlaying?: () => void;
   onEnded?: () => void;
-  onError?: () => void;
+  onError?: (error: Error) => void;
 };
+function mediaError(media: HTMLMediaElement) {
+  const kind = media.tagName === 'AUDIO' ? '音频' : '视频';
+  switch (media.error?.code) {
+    case 2:
+      return new Error(`${kind}数据加载中断，请检查网络后重试`);
+    case 3:
+      return new Error(`${kind}解码失败，请尝试其他清晰度或视频`);
+    case 4:
+      return new Error(`${kind}源不可用或格式不受支持，请重试或更换视频`);
+    default:
+      return new Error(`${kind}播放中断，请重试`);
+  }
+}
 export function MediaPlayer({
   stream,
   settings,
@@ -42,22 +55,39 @@ export function MediaPlayer({
   useEffect(updateProgress, [controls, stream.video]);
   const callbacks = useRef({ onPlaying, onEnded, onError });
   callbacks.current = { onPlaying, onEnded, onError };
+  const reportPlayError = (error: Error) => {
+    if (error.name === 'AbortError') return;
+    callbacks.current.onError?.(
+      new Error(
+        error.name === 'NotAllowedError'
+          ? '播放器未获准开始播放，请重试'
+          : error.name === 'NotSupportedError'
+            ? '媒体源不可用或格式不受支持，请重试或更换视频'
+            : '播放器无法开始播放，请重试',
+      ),
+    );
+  };
   const playAudio = () => {
-    if (audio.current && !video.current?.paused)
-      audio.current.play().catch((error) => {
-        if (error.name !== 'AbortError' && settings.volume > 0) callbacks.current.onError?.();
+    const a = audio.current;
+    if (a && !video.current?.paused)
+      a.play().catch((error) => {
+        if (a.isConnected && settings.volume > 0) reportPlayError(error);
       });
   };
   useEffect(() => {
     const v = video.current;
     if (!v) return;
+    let cancelled = false;
     if (paused) {
       v.pause();
       audio.current?.pause();
     } else
       v.play().catch((error) => {
-        if (error.name !== 'AbortError') callbacks.current.onError?.();
+        if (!cancelled) reportPlayError(error);
       });
+    return () => {
+      cancelled = true;
+    };
   }, [stream.video, paused]);
   useEffect(() => {
     for (const media of [video.current, audio.current])
@@ -81,6 +111,7 @@ export function MediaPlayer({
         src={stream.video}
         controls={controls && !tiled}
         autoPlay={!paused}
+        muted={settings.volume === 0}
         playsInline
         style={{ objectFit: settings.fit }}
         onPlaying={() => {
@@ -116,7 +147,7 @@ export function MediaPlayer({
           audio.current?.pause();
           callbacks.current.onEnded?.();
         }}
-        onError={() => callbacks.current.onError?.()}
+        onError={(event) => callbacks.current.onError?.(mediaError(event.currentTarget))}
       />
       <canvas ref={canvas} className="portrait-tiles" aria-hidden="true" />
       {progressBar && <WallpaperProgress video={video} source={stream.video} />}
@@ -127,7 +158,7 @@ export function MediaPlayer({
             onClick={() => {
               const v = video.current;
               if (!v) return;
-              if (v.paused) void v.play().catch(() => callbacks.current.onError?.());
+              if (v.paused) void v.play().catch(reportPlayError);
               else v.pause();
             }}
           >
@@ -149,7 +180,13 @@ export function MediaPlayer({
         </div>
       )}
       {stream.audio && (
-        <audio ref={audio} src={stream.audio} preload="auto" onError={() => callbacks.current.onError?.()} />
+        <audio
+          ref={audio}
+          src={stream.audio}
+          preload="auto"
+          muted={settings.volume === 0}
+          onError={(event) => callbacks.current.onError?.(mediaError(event.currentTarget))}
+        />
       )}
     </div>
   );

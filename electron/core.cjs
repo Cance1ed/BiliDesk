@@ -60,7 +60,7 @@ function signWbi(params, imgKey, subKey, time = Math.floor(Date.now() / 1000)) {
 }
 function nextIndex(length, current, mode, random = Math.random) {
   if (!length) return -1;
-  if (current < 0 || current >= length) return 0;
+  if (current < 0 || current >= length) return mode === 'shuffle' ? Math.floor(random() * length) : 0;
   if (mode === 'single' || length === 1) return current;
   if (mode === 'shuffle') return (current + 1 + Math.floor(random() * (length - 1))) % length;
   return (current + 1) % length;

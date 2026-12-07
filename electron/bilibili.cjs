@@ -210,20 +210,27 @@ class BilibiliClient {
       .sort((a, b) => b.id - a.id || b.bandwidth - a.bandwidth);
     const audio = (data.dash?.audio || []).sort((a, b) => b.bandwidth - a.bandwidth)[0];
     // Primary URLs may point at PCDN hosts on custom ports; fall back to the CDN mirrors.
-    const pick = (entry) =>
-      [entry?.baseUrl || entry?.base_url, ...(entry?.backupUrl || entry?.backup_url || [])]
-        .filter((url) => typeof url === 'string')
-        .map((url) => url.replace(/^http:/, 'https:'))
-        .find(isMediaUrl);
-    const videoUrl = videos.length
+    const pick = (entry) => [
+      ...new Set(
+        [entry?.baseUrl || entry?.base_url, ...(entry?.backupUrl || entry?.backup_url || [])]
+          .filter((url) => typeof url === 'string')
+          .map((url) => url.replace(/^http:/, 'https:'))
+          .filter(isMediaUrl),
+      ),
+    ];
+    const videoUrls = videos.length
       ? pick(videos[0])
       : pick({ baseUrl: data.durl?.[0]?.url, backupUrl: data.durl?.[0]?.backup_url });
-    const audioUrl = audio ? pick(audio) : undefined;
+    const audioUrls = audio ? pick(audio) : [];
+    const [videoUrl] = videoUrls,
+      [audioUrl] = audioUrls;
     if (!videoUrl || (audio && !audioUrl))
       throw new Error('没有可播放的视频流，可能需要登录或当前账号没有权限');
     return {
       videoUrl,
       audioUrl,
+      videoUrls,
+      audioUrls,
       quality: videos[0]?.id || data.quality,
       duration: data.dash?.duration || data.timelength / 1000,
     };

@@ -2,6 +2,19 @@
 
 日期：2026-11-08。环境：Windows 11 x64，Node.js 24，Electron 45。
 
+## 0.6.5 Windows：随机起播、备用线路与预览诊断
+
+日期：2026-12-07。Windows 11 x64，Node.js 24.15.0，Electron 45.2.3。全部桌面测试使用隔离临时数据，未改动个人账号或配置。
+
+- `npm test`：66 项通过。新增覆盖随机首次选择、备用 CDN 的连接失败及 HTTP 403 / 404 / 503、Range 与响应头、重定向主机校验、重定向上限、全部失败和取消请求。
+- `npm run dist:win -- --publish never` 完成生产构建；最终 `npx --no-install electron-builder --win --publish never` 打包包含完整回归入口。确认 `app.asar` 内版本为 0.6.5，四个相关主进程模块与本地源码逐字节一致。
+- `node scripts/smoke.mjs --packaged --preview` 通过真实 Electron UI / IPC / 协议 / 解码器：主线路 403 后备用线路出画；损坏媒体显示格式或源错误、不误报登录；重试恢复；主按钮随机启动、停止后重新随机、下一视频、指定点播及失败随机跳过均通过。页面标题、非空内容、无框架浮层和成功预览时无应用控制台错误均已断言。
+- `node scripts/smoke.mjs --packaged --startup=shuffle` 通过：以固定随机输入 0.8 启动五项列表，实际选择第五项并解码，推进至 0.6479 秒 / 18 帧。固定输入仅用于测试；产品使用正常随机输入。
+- 设置 `BILIDESK_PREVIEW_VIDEO` 为公开视频 BV 号后运行最终包预览烟测，访客会话的真实视频 / 音频请求均返回 HTTP 206，视频推进至 2.0367 秒 / 63 帧，音频 readyState=4。未复现原有瞬时预览失败，不能确认其历史原因，也没有验证账号受限画质。
+- `node scripts/smoke.mjs --packaged --visibility --portrait` 通过：列表复制 / 切换 / 保存、批量删除和拖动；最大化 / 全屏暂停、最小化后原进度恢复、手动暂停保护、停止保护及组合阻塞；平滑进度线、联屏和关闭。预期的非法 IPC 场景被拒绝并有日志，不是未处理的产品失败。
+- 从最终 NSIS 提取 `BiliDesk.exe` 和 `resources/app.asar`，与实测目录哈希一致。安装包为 124,779,003 字节；SHA-256：`1ee7d9ee866c722e632fa2571e26ee8387d9571432ff3c08e5011e441963be90`。
+- 限制：备用线路恢复覆盖请求建立时的连接 / HTTP 失败，不覆盖所有流传输中途错误。安装包未签名；本次未覆盖安装向导全流程、Windows 10、真实账号写入、多屏混合 DPI 或 Mac v0.6.5 构建与实机运行。
+
 ## 0.6.4 Windows：顶部进度线平滑刷新
 
 日期：2026-11-10。Windows 11 x64，Node.js 24.15.0，Electron 45.2.3。使用隔离数据。

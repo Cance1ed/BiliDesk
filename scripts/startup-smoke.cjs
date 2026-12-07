@@ -2,11 +2,37 @@
 const { session } = require('electron');
 const { BilibiliClient } = require('../electron/bilibili.cjs');
 const assert = require('node:assert/strict');
-async function seed(store, scenario) {
-  if (!['enabled', 'disabled', 'empty'].includes(scenario)) throw new Error('Unknown startup scenario');
-  const client = new BilibiliClient((url, options) =>
-    session.fromPartition('startup-smoke').fetch(url, options),
-  );
+async function seed(store, scenario, Client = BilibiliClient) {
+  if (!['enabled', 'disabled', 'empty', 'shuffle'].includes(scenario))
+    throw new Error('Unknown startup scenario');
+  if (scenario === 'shuffle') {
+    const bytes = await require('node:fs/promises').readFile(
+      require('node:path').join(process.cwd(), 'tests/fixtures/landscape.webm'),
+    );
+    Client.prototype.stream = async () => ({
+      videoUrl: 'https://fixture.bilivideo.com/video',
+      quality: 80,
+    });
+    session.fromPartition('bilidesk-media').fetch = async () =>
+      new Response(bytes, { headers: { 'Content-Type': 'video/webm' } });
+    // Fixed entropy makes this an exact regression check instead of a flaky probabilistic assertion.
+    Math.random = () => 0.8;
+    await store.save({
+      settings: { mode: 'shuffle', pauseOnBattery: false, pauseWhenDesktopHidden: false },
+      playlist: Array.from({ length: 5 }, (_, i) => ({
+        id: `BV17x411w7KC:${i + 1}`,
+        bvid: 'BV17x411w7KC',
+        cid: i + 1,
+        page: 1,
+        title: `Startup fixture ${i + 1}`,
+        cover: '',
+        duration: 5,
+        owner: 'BiliDesk test',
+      })),
+    });
+    return;
+  }
+  const client = new Client((url, options) => session.fromPartition('startup-smoke').fetch(url, options));
   const playlist = scenario === 'empty' ? [] : [await client.resolve('av170001')];
   // Omit the setting in enabled mode to exercise upgrade migration, not just a fresh explicit true.
   await store.save({
@@ -21,7 +47,7 @@ async function seed(store, scenario) {
 async function verify({ scenario, getWindow, getPlayback, store }) {
   const saved = await store.load();
   assert.equal(saved.settings.autoPlayOnLaunch, scenario !== 'disabled');
-  if (scenario !== 'enabled') {
+  if (!['enabled', 'shuffle'].includes(scenario)) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     assert.equal(getPlayback().status, 'stopped');
     assert.ok(!getWindow());
@@ -29,6 +55,7 @@ async function verify({ scenario, getWindow, getPlayback, store }) {
     return;
   }
   let frames;
+  const minimumTime = scenario === 'shuffle' ? 0.5 : 2;
   for (let i = 0; i < 150; i++) {
     await new Promise((resolve) => setTimeout(resolve, 200));
     if (getPlayback().status === 'error') throw new Error(getPlayback().error);
@@ -36,14 +63,18 @@ async function verify({ scenario, getWindow, getPlayback, store }) {
       frames = await getWindow().webContents.executeJavaScript(
         `(()=>{const v=document.querySelector('video');return v?{time:v.currentTime,frames:v.getVideoPlaybackQuality().totalVideoFrames}:null;})()`,
       );
-      if (frames?.time > 2 && frames.frames > 5) break;
+      if (frames?.time > minimumTime && frames.frames > 5) break;
     }
   }
   assert.ok(
-    frames?.time > 2 && frames.frames > 5,
+    frames?.time > minimumTime && frames.frames > 5,
     'Startup did not produce advancing video without manual start',
   );
-  assert.equal(getPlayback().currentId, saved.playlist[0].id);
-  console.log('BILIDESK_STARTUP ' + JSON.stringify({ scenario, started: true, firstVideo: true, ...frames }));
+  const expectedIndex = scenario === 'shuffle' ? 4 : 0;
+  assert.equal(getPlayback().currentId, saved.playlist[expectedIndex].id);
+  console.log(
+    'BILIDESK_STARTUP ' +
+      JSON.stringify({ scenario, started: true, selectedIndex: expectedIndex, ...frames }),
+  );
 }
 module.exports = { seed, verify };

@@ -45,6 +45,25 @@ test('playlist progression handles wrap, single and nonrepeating shuffle', () =>
         i,
       );
 });
+test('shuffle starts uniformly across the whole playlist when no video is current', () => {
+  for (const length of [1, 2, 10, 946]) {
+    for (let i = 0; i < length; i++) {
+      const random = () => (i + 0.5) / length;
+      assert.equal(nextIndex(length, -1, 'shuffle', random), i);
+      assert.equal(nextIndex(length, length, 'shuffle', random), i);
+    }
+  }
+  assert.equal(nextIndex(0, -1, 'shuffle'), -1);
+  assert.equal(
+    nextIndex(10, -1, 'sequence', () => 0.9),
+    0,
+  );
+  assert.equal(
+    nextIndex(10, -1, 'single', () => 0.9),
+    0,
+  );
+});
+
 test('invalid settings cannot cross IPC or be restored from disk', () => {
   assert.equal(validateSettings({ volume: 42 }).volume, 42);
   for (const value of [

@@ -3,7 +3,7 @@
   <h1>BiliDesk</h1>
   <p>让喜欢的 Bilibili 视频，成为桌面的风景。</p>
   <p><a href="README.md">English</a> · <strong>简体中文</strong></p>
-  <p><a href="https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.4">下载预览版</a> · <a href="#快速开始">快速开始</a> · <a href="https://github.com/Cance1ed/BiliDesk/issues">反馈问题</a></p>
+  <p><a href="https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.5">下载预览版</a> · <a href="#快速开始">快速开始</a> · <a href="https://github.com/Cance1ed/BiliDesk/issues">反馈问题</a></p>
 </div>
 
 基于 Electron 的动态壁纸应用，支持 Bilibili 播放列表、收藏夹订阅、合集导入和同步竖屏三联 / N 联效果。当前应用界面为简体中文。
@@ -15,7 +15,8 @@
 
 ## 功能
 
-- **启动后自动播放（v0.6.1）**：默认开启，旧配置升级后也默认开启；打开应用即播放当前列表的第一个视频，空列表保持待机，可在播放设置中关闭。「开机启动」仍需单独手动开启。
+- **随机播放与预览修复（v0.6.5）**：随机模式下，首次启动、重新启用和失败跳过均随机选择视频；点击具体视频的播放按钮仍会点播该视频。媒体连接或 HTTP 请求失败时尝试 B 站提供的备用线路，预览提示区分加载、解码与媒体源不可用。
+- **启动后自动播放（v0.6.1）**：默认开启，旧配置升级后也默认开启；打开应用即按所选播放模式播放当前列表，空列表保持待机，可在播放设置中关闭。「开机启动」仍需单独手动开启。
 
 - **匿名播放**：BV / av 号、视频 URL、b23.tv 短链、指定分 P，支持批量添加、搜索、排序、去重。
 - **多个自定义播放列表**：最多 20 个，支持新建、重命名、复制、切换和删除；各自保存视频、订阅及云端同步目标，复制时不继承订阅和账号同步。
@@ -38,23 +39,23 @@
 
 ## 下载与平台状态
 
-**[Windows x64 v0.6.4](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.4)** · **[macOS（Apple 芯片）v0.6.0](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.0)**：早期预览版，各 Release 均附 SHA-256 校验文件。原始测试通过的 Windows v0.6.0 安装包也已补充至[对应 Release](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.0)。已发布的 Mac v0.6.0 包不含启动自动播放、新增列表编辑、遮挡暂停和顶部进度线；共享的 v0.6.4 源码已包含这些功能，但尚未在 Mac 上重新构建和验证。
+**[Windows x64 v0.6.5](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.5)** · **[macOS（Apple 芯片）v0.6.0](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.0)**：早期预览版，各 Release 均附 SHA-256 校验文件。已发布的 Mac v0.6.0 包不含后续自动播放、列表编辑、遮挡暂停、顶部进度线及本次播放修复；共享的 v0.6.5 源码已包含这些功能，但尚未在 Mac 上重新构建和验证。
 
-| 平台                      | 状态                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------ |
-| macOS Apple 芯片          | v0.6.0 DMG 已构建并实测：壁纸位于桌面图标之下、播放、竖屏联屏、收藏夹订阅                  |
-| Windows 11 x64            | v0.6.4 安装包已构建并实测：平滑进度线、遮挡暂停 / 恢复、设置保存、列表编辑、自动播放与联屏 |
-| macOS Intel               | 尚未构建和测试                                                                             |
-| Windows 10 / 多屏混合 DPI | 尚未完整验证                                                                               |
+| 平台                      | 状态                                                                      |
+| ------------------------- | ------------------------------------------------------------------------- |
+| macOS Apple 芯片          | v0.6.0 DMG 已构建并实测：壁纸位于桌面图标之下、播放、竖屏联屏、收藏夹订阅 |
+| Windows 11 x64            | v0.6.5 安装包已构建并实测：随机起播、失败跳过、备用线路与预览错误提示     |
+| macOS Intel               | 尚未构建和测试                                                            |
+| Windows 10 / 多屏混合 DPI | 尚未完整验证                                                              |
 
 安装包未签名，macOS 版未经公证。首次打开时 macOS 会提示无法验证该 App：前往「系统设置 → 隐私与安全性」，在 BiliDesk 旁点「仍要打开」并确认。升级前从托盘退出旧版，本机配置会保留。
 
-**Windows 验证（2026-11-10）**：v0.6.4 通过 56 项离线测试及生产 / NSIS 打包。最终包在 500 毫秒采样中，181 个采样帧均对应不同进度位置，期间仅有 2 次 `timeupdate` 通知；旧实现同类回归仅产生 3 个位置。该数字是本机实测结果，不是固定帧率承诺。暂停冻结、跳转对齐、换片归零、遮挡暂停 / 恢复、联屏和关闭通过；设置保存、公开订阅（28 个视频）、真实播放、2560×1440 全覆盖和三种启动场景也通过。安装包哈希与测试产物一致。详见[验证记录及边界](docs/verification.md)。
+**Windows 验证（2026-12-07）**：v0.6.5 通过 66 项离线测试、生产 / NSIS 打包及打包程序的播放回归。覆盖随机启动、重新启用、下一视频、失败跳过、指定视频点播、主线路 HTTP 403 后备用线路恢复、预览错误提示与重试；公开视频真实媒体请求也能正常解码。详见[验证记录及边界](docs/verification.md)。
 
 ## 快速开始
 
 1. 在「我的壁纸」选择播放列表，或点「新建列表」自定义名称。粘贴链接或 BV / av 号并点击「解析链接」，视频会加入当前列表。
-2. 选中视频，点击「启用动态壁纸」，默认静音。
+2. 点击「启用动态壁纸」按所选模式开始播放，随机模式会随机选片；点播指定视频请用列表内该视频的播放按钮。默认静音。
 3. 在「收藏夹 → 订阅收藏夹」添加指定用户的收藏夹；登录后可在权限范围内读取私有收藏夹。
 4. 登录后进入「订阅合集」，导入整个合集或勾选视频。
 5. 展开「保存到账号收藏夹」，选择「新建收藏夹 → 新建并保存」，或选择「已有收藏夹 · 仅追加 → 追加保存并同步」。账号自动写入默认关闭，需勾选后保存才会开启。
@@ -129,6 +130,8 @@ node scripts/smoke.mjs --packaged --playback --portrait
 node scripts/smoke.mjs --packaged --startup=enabled
 node scripts/smoke.mjs --packaged --startup=disabled
 node scripts/smoke.mjs --packaged --startup=empty
+node scripts/smoke.mjs --packaged --startup=shuffle # 固定随机输入验证自动启动
+node scripts/smoke.mjs --packaged --preview # 备用线路、预览提示与随机播放交互
 node scripts/smoke.mjs --packaged --visibility # Windows 原生遮挡 / 进度条回归
 ```
 

@@ -110,7 +110,11 @@ test('stream falls back to backup mirrors when the primary media URL is rejected
             id: 16,
             codecid: 7,
             baseUrl: 'https://x.mcdn.bilivideo.cn:8082/video',
-            backupUrl: ['https://upos.bilivideo.com/video'],
+            backupUrl: [
+              'https://upos.bilivideo.com/video',
+              'https://backup.bilivideo.com/video',
+              'https://upos.bilivideo.com/video',
+            ],
           },
         ],
         audio: [
@@ -131,6 +135,11 @@ test('stream falls back to backup mirrors when the primary media URL is rejected
   const stream = await client.stream({ bvid: 'BV1xx411c7mD', cid: 1 }, 80);
   assert.equal(stream.videoUrl, 'https://upos.bilivideo.com/video');
   assert.equal(stream.audioUrl, 'https://upos.bilivideo.com/audio');
+  assert.deepEqual(stream.videoUrls, [
+    'https://upos.bilivideo.com/video',
+    'https://backup.bilivideo.com/video',
+  ]);
+  assert.deepEqual(stream.audioUrls, ['https://upos.bilivideo.com/audio']);
 });
 test('favorites pagination and invalid items are handled', async () => {
   let requested;

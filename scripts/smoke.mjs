@@ -23,6 +23,7 @@ const child = spawn(
     ...(process.argv.includes('--subscriptions') ? ['--smoke-subscriptions'] : []),
     ...(process.argv.includes('--portrait') ? ['--smoke-portrait'] : []),
     ...(process.argv.includes('--visibility') ? ['--smoke-visibility'] : []),
+    ...(process.argv.includes('--preview') ? ['--smoke-preview'] : []),
   ],
   { env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
 );
