@@ -37,6 +37,15 @@
   position: relative;
   gap: 8px;
 }
+@media (min-width: 601px) {
+  .editable-video-list .video-row {
+    height: 88px;
+    box-sizing: border-box;
+  }
+  .editable-video-list {
+    overflow-anchor: none;
+  }
+}
 .editable-video-list .video-row.checked {
   background: var(--accent-soft);
 }

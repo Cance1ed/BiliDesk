@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   Monitor,
   Image as ImageIcon,
@@ -29,8 +29,10 @@ import {
   Clock3,
   Film,
   Layers,
+  Cpu,
 } from 'lucide-react';
 import { api, duration, qualityName } from './api';
+import { BiliImage } from './BiliImage';
 import { version } from '../package.json';
 import type { Snapshot, Settings, Stream, Folder, Favorite, AddResult } from './types';
 import { Modal } from './Modal';
@@ -235,6 +237,12 @@ export default function App() {
     setResult(null);
     setModal('add');
   };
+  const filtered = useMemo(() => {
+    const playlist = state?.playlist ?? [];
+    if (!query) return playlist;
+    const term = query.toLowerCase();
+    return playlist.filter((v) => `${v.title} ${v.owner} ${v.bvid}`.toLowerCase().includes(term));
+  }, [state?.playlist, query]);
   if (!state || !settings)
     return (
       <div className="app-loading">
@@ -249,9 +257,6 @@ export default function App() {
     { id: 'collections', label: '订阅合集', icon: Layers },
     { id: 'settings', label: '播放设置', icon: SlidersHorizontal },
   ];
-  const filtered = state.playlist.filter((v) =>
-    `${v.title} ${v.owner} ${v.bvid}`.toLowerCase().includes(query.toLowerCase()),
-  );
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -303,7 +308,7 @@ export default function App() {
             onClick={() => (state.profile ? setTab('settings') : setModal('login'))}
           >
             <div className="avatar">
-              {state.profile?.avatar ? <img src={state.profile.avatar} alt="" /> : <UserRound size={23} />}
+              <BiliImage src={state.profile?.avatar} alt="" fallback={<UserRound size={23} />} />
             </div>
             <div>
               <strong>{state.profile?.name || '访客模式'}</strong>
@@ -386,9 +391,10 @@ export default function App() {
                     />
                   ) : (
                     <>
-                      <img
+                      <BiliImage
                         key={selected?.id || 'placeholder'}
                         className="preview-image"
+                        fallback={<ImageIcon size={36} aria-label="封面暂不可用" />}
                         src={selected?.cover || './alpine.png'}
                         alt={selected ? selected.title : '阳光下的阿尔卑斯山绿色草甸，壁纸预览示意图'}
                       />
@@ -438,7 +444,9 @@ export default function App() {
                   </span>
                   <span className={`status ${state.playback.status}`}>
                     <i />
-                    {statusLabels[state.playback.status] || state.playback.status}
+                    {state.playback.status === 'paused' && state.playback.pauseReason
+                      ? state.playback.pauseReason
+                      : statusLabels[state.playback.status] || state.playback.status}
                   </span>
                 </div>
                 <label className="control-row">
@@ -777,7 +785,7 @@ export default function App() {
                               })
                             }
                           />
-                          <img src={video.cover} alt="" />
+                          <BiliImage small src={video.cover} loading="lazy" decoding="async" alt="" />
                           <div>
                             <h3>{video.title}</h3>
                             <p>
@@ -869,6 +877,115 @@ export default function App() {
                   <option value="contain">完整显示</option>
                 </select>
               </div>
+              {state.platform === 'win32' && settings.enhancement !== undefined && (
+                <>
+                  <div className="setting-item">
+                    <div>
+                      <Cpu size={20} />
+                      <span>
+                        <strong>GPU 视频增强</strong>
+                        <small>
+                          {settings.enhancement === 'rtxVsr'
+                            ? '按屏幕尺寸放大低分辨率视频。请在 NVIDIA 应用中开启 RTX 视频超分辨率。'
+                            : settings.enhancement === 'opticalFlow'
+                              ? '使用 NVIDIA 硬件光流在相邻帧之间补帧，例如 30 → 60 fps。会增加显卡负载。'
+                              : settings.enhancement === 'both'
+                                ? '每个视频分别判断。两项都符合时先倍帧再超分，显卡和内存占用会增加。'
+                                : '可单独启用或同时开启。仅用于桌面壁纸，默认关闭。'}
+                        </small>
+                        {settings.enhancement !== 'off' && state.playback.enhancementInfo && (
+                          <small role="status">{state.playback.enhancementInfo}</small>
+                        )}
+                      </span>
+                    </div>
+                    <select
+                      aria-label="GPU 视频增强"
+                      disabled={!!busy}
+                      value={settings.enhancement}
+                      onChange={(e) =>
+                        patchSettings({ enhancement: e.target.value as Settings['enhancement'] })
+                      }
+                    >
+                      <option value="off">关闭</option>
+                      <option value="rtxVsr">NVIDIA RTX 超分</option>
+                      <option value="opticalFlow">GPU 光流倍帧 · 2×</option>
+                      <option value="both">超分 + 倍帧 · 自动</option>
+                    </select>
+                  </div>
+                  {(settings.enhancement === 'both' || settings.enhancement === 'rtxVsr') && (
+                    <div className="setting-item">
+                      <div>
+                        <Maximize size={20} />
+                        <span>
+                          <strong>超分分辨率门槛</strong>
+                          <small>按片源短边判断，横竖屏通用。画面无需放大时跳过。</small>
+                        </span>
+                      </div>
+                      <select
+                        aria-label="超分分辨率门槛"
+                        disabled={!!busy}
+                        value={settings.vsrBelow ?? 1440}
+                        onChange={(e) => patchSettings({ vsrBelow: Number(e.target.value) })}
+                      >
+                        {[720, 1080, 1440, 2160].map((n) => (
+                          <option key={n} value={n}>
+                            低于 {n}p
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  {(settings.enhancement === 'both' || settings.enhancement === 'opticalFlow') && (
+                    <>
+                      <div className="setting-item">
+                        <div>
+                          <Maximize size={20} />
+                          <span>
+                            <strong>倍帧分辨率门槛</strong>
+                            <small>
+                              片源长边低于 {((settings.flowResolutionBelow ?? 2160) * 16) / 9} 像素、短边低于{' '}
+                              {settings.flowResolutionBelow ?? 2160} 像素才可倍帧，横竖屏通用。
+                            </small>
+                          </span>
+                        </div>
+                        <select
+                          aria-label="倍帧分辨率门槛"
+                          disabled={!!busy}
+                          value={settings.flowResolutionBelow ?? 2160}
+                          onChange={(e) => patchSettings({ flowResolutionBelow: Number(e.target.value) })}
+                        >
+                          {[720, 1080, 1440, 2160, 4320].map((n) => (
+                            <option key={n} value={n}>
+                              低于 {n}p{n === 2160 ? ' · 跳过 4K' : n === 4320 ? ' · 允许 4K' : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="setting-item">
+                        <div>
+                          <Film size={20} />
+                          <span>
+                            <strong>倍帧帧率门槛</strong>
+                            <small>分辨率和帧率都低于各自门槛时，才将帧率提升至原来的 2 倍。</small>
+                          </span>
+                        </div>
+                        <select
+                          aria-label="倍帧帧率门槛"
+                          disabled={!!busy}
+                          value={settings.flowBelow ?? 40}
+                          onChange={(e) => patchSettings({ flowBelow: Number(e.target.value) })}
+                        >
+                          {[25, 30, 40, 50, 60, 90].map((n) => (
+                            <option key={n} value={n}>
+                              低于 {n} fps
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
               <div className="setting-item">
                 <div>
                   <Layers size={20} />
@@ -1050,7 +1167,7 @@ export default function App() {
             <div className="about">
               <Monitor size={23} />
               <strong>BiliDesk</strong>
-              <span>{version}</span>
+              <span>{state.version ?? version}</span>
               <p>为喜欢的画面，留一个位置。</p>
               <small>非 Bilibili 官方客户端 · Windows / macOS</small>
             </div>

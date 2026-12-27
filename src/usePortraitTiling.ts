@@ -34,7 +34,11 @@ export function usePortraitTiling(
       const layout = portraitLayout(width, height, v.videoWidth, v.videoHeight, preference);
       activeColumns = layout?.columns || 1;
       setColumns(activeColumns);
-      if (!layout || activeColumns < 2 || v.readyState < 2) return;
+      if (!layout || activeColumns < 2) {
+        if (c.width || c.height) c.width = c.height = 0;
+        return;
+      }
+      if (v.readyState < 2) return;
       if (c.width !== width || c.height !== height) {
         c.width = width;
         c.height = height;
@@ -66,7 +70,7 @@ export function usePortraitTiling(
       stop();
       activeColumns = 1;
       setColumns(1);
-      context.clearRect(0, 0, c.width, c.height);
+      c.width = c.height = 0;
     };
     const resize = new ResizeObserver(refresh);
     resize.observe(host);
@@ -78,6 +82,7 @@ export function usePortraitTiling(
     return () => {
       disposed = true;
       stop();
+      c.width = c.height = 0;
       resize.disconnect();
       for (const event of ['loadedmetadata', 'loadeddata', 'resize', 'seeked', 'play', 'pause', 'ended'])
         v.removeEventListener(event, refresh);

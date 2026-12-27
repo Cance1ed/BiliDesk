@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Play, Trash2 } from 'lucide-react';
 import { api, duration } from './api';
+import { BiliImage } from './BiliImage';
 import { Modal } from './Modal';
 import type { Snapshot, Video } from './types';
 import './playlist-videos.css';
@@ -35,6 +36,31 @@ export function PlaylistVideos({
   const [message, setMessage] = useState('');
   const dragId = useRef('');
   const selectAll = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const [range, setRange] = useState([0, 32]);
+  const virtual = filtered.length > 60 && !dragging && window.innerWidth > 600;
+  useEffect(() => {
+    const host = list.current;
+    if (!host) return;
+    const measure = () => {
+      const top = host.getBoundingClientRect().top;
+      const first = Math.max(0, Math.floor(-top / 88) - 6);
+      const last = Math.max(first + 1, Math.ceil((innerHeight - top) / 88) + 6);
+      setRange((prev) => (prev[0] === first && prev[1] === last ? prev : [first, last]));
+    };
+    const resize = new ResizeObserver(measure);
+    resize.observe(document.body);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    measure();
+    return () => {
+      resize.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
+  }, [filtered.length, query]);
+  const first = virtual ? Math.min(range[0], filtered.length - 1) : 0;
+  const last = virtual ? Math.min(range[1], filtered.length) : filtered.length;
   const indexes = useMemo(
     () => new Map(state.playlist.map((video, index) => [video.id, index])),
     [state.playlist],
@@ -43,7 +69,10 @@ export function PlaylistVideos({
   useEffect(() => {
     setChecked(new Set());
   }, [query]);
-  const chosen = filtered.filter((video) => checked.has(video.id));
+  const chosen = useMemo(
+    () => (checked.size ? filtered.filter((video) => checked.has(video.id)) : []),
+    [filtered, checked],
+  );
   const allChecked = filtered.length > 0 && chosen.length === filtered.length;
   useEffect(() => {
     if (selectAll.current) selectAll.current.indeterminate = chosen.length > 0 && !allChecked;
@@ -90,14 +119,16 @@ export function PlaylistVideos({
         {message}
       </p>
       <div
+        ref={list}
         className="video-list editable-video-list"
+        style={virtual ? { paddingTop: first * 88, paddingBottom: (filtered.length - last) * 88 } : undefined}
         aria-label="播放列表视频"
         onDragLeave={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrop(null);
         }}
       >
         {filtered.length ? (
-          filtered.map((video) => {
+          filtered.slice(first, last).map((video) => {
             const index = indexes.get(video.id)!;
             return (
               <article
@@ -177,7 +208,14 @@ export function PlaylistVideos({
                     )}
                   </span>
                   <div className="thumbnail">
-                    <img src={video.cover} alt="" loading="lazy" draggable={false} />
+                    <BiliImage
+                      small
+                      src={video.cover}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                    />
                     <span>{duration(video.duration)}</span>
                   </div>
                   <div className="video-copy">

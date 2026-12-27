@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+native/target/
 .qa/
 *.log
 .DS_Store
@@ -10,6 +11,7 @@ release/
 account.enc
 library.json
 library.before-multi-playlists.json
+library.before-*.json
 *.pem
 *.key
 *.p12

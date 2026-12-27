@@ -23,6 +23,10 @@ export interface Settings {
   autoPlayOnLaunch: boolean;
   pauseWhenDesktopHidden: boolean;
   showProgressBar: boolean;
+  enhancement?: 'off' | 'rtxVsr' | 'opticalFlow' | 'both';
+  vsrBelow?: number;
+  flowResolutionBelow?: number;
+  flowBelow?: number;
 }
 export interface Stream {
   video: string;
@@ -35,6 +39,7 @@ export interface Profile {
   avatar: string;
 }
 export interface Snapshot {
+  version?: string;
   activePlaylistId: string;
   playlists: { id: string; name: string; count: number }[];
   cloudSync: CloudSyncState;
@@ -45,7 +50,14 @@ export interface Snapshot {
   accountWarning: string;
   platform: string;
   displays: { id: string; label: string; width: number; height: number; primary: boolean }[];
-  playback: { status: string; currentId: string | null; error: string; quality: number };
+  playback: {
+    status: string;
+    currentId: string | null;
+    error: string;
+    quality: number;
+    pauseReason?: string;
+    enhancementInfo?: string;
+  };
 }
 export interface Favorite {
   bvid: string;

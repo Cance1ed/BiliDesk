@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, FolderOpen, Layers, LoaderCircle, RefreshCw, UserRound, Info } from 'lucide-react';
 import { api, duration } from './api';
+import { BiliImage } from './BiliImage';
 import type { Collection, Favorite, Profile } from './types';
 export function Collections({
   profile,
@@ -266,7 +267,7 @@ export function Collections({
                       })
                     }
                   />
-                  <img src={v.cover} alt="" />
+                  <BiliImage small src={v.cover} loading="lazy" decoding="async" alt="" />
                   <div>
                     <h3>{v.title}</h3>
                     <p>{duration(v.duration)}</p>

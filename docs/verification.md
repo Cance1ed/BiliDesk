@@ -1,5 +1,27 @@
 # 验证记录
 
+## v0.7.0 · Windows 11 x64
+
+本次发布使用 Rust、WebView2 和独立的 mpv、FFmpeg 播放进程。以下为 Windows 正式构建的验证范围，旧版 Electron 记录单独保留。
+
+| 项目 / Check                     | 结果 / Result                                                                                                                                                                                                                 |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript、Vite、Rust、Clippy   | 生产构建通过，Clippy 无警告 / Release builds passed                                                                                                                                                                           |
+| Node.js / Rust                   | 67 项 Node.js 测试、20 项 Rust 离线测试通过 / 67 Node.js and 20 offline Rust tests passed                                                                                                                                     |
+| 只读集成 / Read-only integration | 匿名解析与 1 KiB 视频区间请求、公开收藏夹与合集、Windows 桌面层定位通过 / Anonymous range request, public folder and collection, desktop layer lookup passed                                                                  |
+| GPU                              | 单独超分、单独倍帧、双增强、跳过、竖屏、独立分辨率门槛、裁切 4K 共 7 组通过 / Seven offscreen modes and threshold checks passed                                                                                               |
+| 轮播 / Transitions               | 5 种模式各完成两次自然换片，验证换片前后图层顺序 / Two EOF transitions per mode in five modes                                                                                                                                 |
+| 断流 / Stalls                    | 回环模拟断流后从约 4.67 秒恢复，旧播放器退出 / Playback resumed near 4.67 s with one player                                                                                                                                   |
+| 暂停与恢复 / Visibility          | 946 条模拟记录，快速切换 10 次，模拟长期遮挡、恢复、锁屏、解锁与停止 / 946 synthetic entries, ten skips, simulated coverage, lock, resume and stop passed                                                                     |
+| 分发 / Distribution              | 核对安装包版本和 ZIP 完整性，解包后 9 个应用文件逐一比对通过 / Nine shared payload files matched byte for byte                                                                                                                |
+| 安装器 / Installer               | 隔离测试包模拟旧版单独安装及新旧并存，两种情况下各原地升级两次，卸载保留无关文件 / Isolated NSIS test builds passed two upgrade cycles each for legacy-only and coexisting installations. Unrelated files survived uninstall. |
+
+普通 720p 样片本机单次测量的进程工作集之和为托盘播放 174 MiB、快速切换后 179 MiB、遮挡暂停 165 MiB、模拟锁屏后 30 MiB。换片期间会短暂同时保留两个播放器。共享页可能重复计算。这组数据不代表独占内存、显存、长时间或 4K 播放表现。
+
+The 720p offscreen run measured summed working sets of 174 MiB in tray playback, 179 MiB after switching, 165 MiB while covered and 30 MiB after simulated lock. Shared pages may be counted twice. These are short-run figures, excluding VRAM. Tests did not change real favorites or complete QR login. Mixed DPI, sustained 4K playback, physical lock/unlock and macOS were outside this release run. See [native build and test instructions](native.md).
+
+## 历史版本 / Earlier releases
+
 日期：2026-11-08。环境：Windows 11 x64，Node.js 24，Electron 45。
 
 ## 0.6.5 Windows：随机起播、备用线路与预览诊断

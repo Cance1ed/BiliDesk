@@ -3,10 +3,14 @@
   <h1>BiliDesk</h1>
   <p>Your favorite Bilibili videos, on your desktop.</p>
   <p><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
-  <p><a href="https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.5">Download preview</a> · <a href="#getting-started">Getting started</a> · <a href="https://github.com/Cance1ed/BiliDesk/issues">Report an issue</a></p>
+  <p><a href="https://github.com/Cance1ed/BiliDesk/releases/tag/v0.7.0">Download for Windows</a> · <a href="#getting-started">Getting started</a> · <a href="https://github.com/Cance1ed/BiliDesk/issues">Report an issue</a></p>
 </div>
 
-An Electron live-wallpaper app with Bilibili playlists, favorite-folder subscriptions, collection imports, and synchronized portrait-video tiling. The current application interface is in Simplified Chinese.
+BiliDesk turns Bilibili playlists, subscribed folders and collections into live wallpapers. The interface is in Simplified Chinese.
+
+**Windows v0.7.0** · [Download installer](https://github.com/Cance1ed/BiliDesk/releases/download/v0.7.0/BiliDesk-0.7.0-win-x64-Setup.exe) · [Portable ZIP](https://github.com/Cance1ed/BiliDesk/releases/download/v0.7.0/BiliDesk-0.7.0-win-x64.zip) · [SHA-256 checksums](https://github.com/Cance1ed/BiliDesk/releases/download/v0.7.0/SHA256SUMS-v0.7.0.txt)
+
+The Windows release uses Rust, system WebView2 and mpv. Close the panel to release its WebView while the wallpaper keeps playing. See the [upgrade guide, build instructions and memory measurements](docs/native.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-desktop-dark.png" />
@@ -15,8 +19,10 @@ An Electron live-wallpaper app with Bilibili playlists, favorite-folder subscrip
 
 ## Features
 
-- **Shuffle and preview fixes (v0.6.5):** shuffle now chooses randomly when starting, restarting or skipping unavailable videos. Clicking a specific video's play button still plays that video. Media requests try Bilibili's backup CDN URLs after connection or HTTP errors, and preview errors distinguish loading, decoding and unsupported sources.
-- **Play automatically on launch (v0.6.1):** enabled by default, including upgrades. Start playback in the active playlist using the selected mode; an empty list stays idle. Disable it in Playback settings. Starting the app at OS login remains a separate opt-in setting.
+- **Optional GPU enhancements** Use NVIDIA RTX upscaling, optical-flow frame doubling or both. VSR defaults to streams below 1440p that need enlargement. Frame doubling defaults to a long edge below 3840, a short edge below 2160 and a frame rate below 40 fps. This skips 4K by default. The thresholds are adjustable.
+- **Playlist transitions and recovery** Hold the outgoing frame until the next video is ready. Interrupted streams can resume at the missing bytes or reopen at the last position. Sustained frame drops trigger fallback.
+- **Visibility pause** Keep a frame while covered and resume when the desktop is exposed. Locking can release the player. Manual pause stays in effect.
+- **Startup options** Autoplay is on by default. Launch at Windows login is off by default. Enable both in Playback settings → System and performance to start automatically after sign-in.
 
 - **Anonymous playback:** BV/av IDs, video URLs, b23.tv short links, and specific video parts. Batch import, search, reorder, and deduplicate your playlist.
 - **Multiple playlists:** create, rename, copy, switch, and delete up to 20 local playlists. Each keeps its own videos, subscriptions, and cloud destination. Copies start with subscriptions and cloud sync disabled.
@@ -28,8 +34,6 @@ An Electron live-wallpaper app with Bilibili playlists, favorite-folder subscrip
 - **Portrait tiling:** automatically repeat portrait video across the desktop, typically three columns on a 16:9 display, or select 2–8 columns. All tiles share one decoded video and audio track.
 - **Native-feeling interface:** a macOS-style design that follows the system light/dark appearance, with a translucent sidebar on macOS and short, interruptible motion that respects Reduce Motion, Reduce Transparency, and Increase Contrast.
 - **Desktop controls:** sequential/shuffle/single looping, display selection, volume, fill/fit modes, timed switching, tray controls, lock/sleep pause, and optional battery pause.
-- **Smooth progress line (v0.6.4):** follows display refresh using the real media position, removing coarse progress steps. Pausing or buffering freezes the line; changing videos resets it. The line remains off by default.
-- **Visibility pause and top progress line (v0.6.3):** pause by default when maximized/fullscreen or multiple windows cover the wallpaper monitor's usable desktop, then continue at the same position when visible. Manual pauses are preserved. An optional 2-pixel progress line spans the wallpaper's top edge, off by default. Both settings are under Playback settings → System and performance. Windows tested; macOS implementation awaits device testing.
 
 ![Multiple playlists and new favorite folders, using simulated account data](docs/screenshot-playlists.png)
 
@@ -39,18 +43,15 @@ Tiling uses actual video dimensions and preserves aspect ratio; slight cropping 
 
 ## Download & platform status
 
-**[Windows x64 v0.6.5](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.5)** · **[macOS Apple Silicon v0.6.0](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.0)** — early previews; SHA-256 checksums are attached to each release. The published Mac v0.6.0 binary does not include later autoplay, playlist editing, visibility pause, progress line or playback fixes. These features are in the shared v0.6.5 source, but the newer Mac version has not yet been built or tested.
+| Platform                                  | Download and test scope                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows 11 x64                            | [v0.7.0 release](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.7.0). Requires WebView2. Unsigned installer.                    |
+| Apple Silicon macOS                       | [v0.6.0 preview](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.0). Not notarized. Does not include the new Windows features. |
+| Windows 10, mixed-DPI displays, Intel Mac | Not fully validated                                                                                                                   |
 
-| Platform                                    | Status                                                                                                     |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| macOS Apple Silicon                         | v0.6.0 DMG built and tested: desktop layering below Finder icons, playback, portrait tiling, subscriptions |
-| Windows 11 x64                              | v0.6.5 installer built and tested: random starts, failure skipping, CDN fallback and preview diagnostics   |
-| macOS Intel                                 | Not built or tested                                                                                        |
-| Windows 10 / mixed-DPI multi-monitor setups | Not fully validated                                                                                        |
+**Upgrading** Quit BiliDesk from the tray and run Setup. Recognized installations upgrade in place and keep playlists, settings and encrypted sign-in data. Expired or unreadable sessions require a new QR sign-in. For the ZIP, extract the entire folder and run BiliDesk.exe. Both packages share the current user's profile.
 
-Installers are unsigned, and the macOS app is not notarized. On first launch macOS reports that it cannot verify the app: open **System Settings → Privacy & Security**, click **Open Anyway** next to BiliDesk, and confirm. Exit the previous version from the tray before upgrading; local configuration is retained.
-
-**Windows verification (2026-12-07):** v0.6.5 passed 66 offline tests, production/NSIS packaging and packaged playback checks. Covered random launch/restart/next/failure skipping, explicit video selection, HTTP 403 recovery through a backup CDN, accurate preview errors and retry. A public video also decoded through real media requests. See [verification details and limits](docs/verification.md).
+[Windows verification and limitations](docs/verification.md) · [GPU thresholds and recovery](docs/native.md)
 
 ## Getting started
 
@@ -75,7 +76,7 @@ Drag the six-dot handle to the upper/lower half of a target row to insert before
 
 Open **播放设置 → 系统与性能 (Playback settings → System and performance)**:
 
-- **桌面被遮挡时暂停 (Pause when the desktop is covered)** defaults to on, including upgrades. Checks the wallpaper monitor about once per second. Maximized/fullscreen windows or several windows covering the usable desktop pause playback; partial coverage and windows on other monitors do not. Playback continues at the same position when visible, respecting manual pause/stop and other system pause conditions. Waking from sleep still refreshes the stream.
+- **桌面被遮挡时暂停 (Pause when the desktop is covered)** defaults to on, including upgrades. Checks about once a second during playback and every 250 ms while paused for coverage. Maximized/fullscreen windows or several windows covering the usable desktop pause playback; partial coverage and windows on other monitors do not. Playback continues at the same position when visible, respecting manual pause/stop and other system pause conditions. Waking from sleep still refreshes the stream.
 - **壁纸顶部进度条 (Wallpaper top progress line)** defaults to off. Enable a 2-pixel line showing the current video's progress. Since v0.6.4 it updates smoothly with display refresh, using actual media time rather than coarse time notifications. It freezes on pause, resets for a new video, remains a single line during portrait tiling and never intercepts desktop clicks. It is a display, not a seek control.
 
 Detection uses window state, bounds and opacity, not screenshots or window titles. Transparent/irregular windows are handled from system metadata rather than pixel-by-pixel coverage. Mixed-DPI multi-monitor setups, exclusive-fullscreen games and virtual-desktop switching still need device testing.
@@ -84,7 +85,7 @@ Detection uses window state, bounds and opacity, not screenshots or window title
 
 ### Automatic playback on launch
 
-Since v0.6.1, **播放设置 → 系统与性能 → 启动后自动播放** is on by default. On each app launch, the first video in the saved active playlist starts automatically using the saved playback settings. An empty list stays idle; adding its first video still requires **启用动态壁纸**. Disable the switch to keep startup manual; this choice persists. Manual stop and playlist switching do not trigger autoplay again during the same session. Existing battery, lock and sleep pause behavior remains in effect.
+Since v0.6.1, **播放设置 → 系统与性能 → 启动后自动播放** is on by default. On each app launch, playback follows the saved mode in the active playlist, including random starts in shuffle mode. An empty list stays idle; adding its first video still requires **启用动态壁纸**. Disable the switch to keep startup manual; this choice persists. Manual stop and playlist switching do not trigger autoplay again during the same session. Existing battery, lock and sleep pause behavior remains in effect.
 
 **开机启动 (Launch at login)** remains off by default. If explicitly enabled, it starts the tray app at login and follows the separate autoplay setting. Playback does not resume at the previous timestamp.
 
@@ -93,65 +94,31 @@ Since v0.6.1, **播放设置 → 系统与性能 → 启动后自动播放** is 
 ### Synchronization rules
 
 - Up to 20 playlists, each with 20 subscriptions and 1,000 entries. Switching stops current playback and cancels the old list's pending sync; only the active list syncs automatically while the app runs. Already submitted requests may finish.
-- Upgrades migrate the old list to **默认播放列表 (Default playlist)** and save the original JSON as `library.before-multi-playlists.json` before the first write. Renaming/deleting a local list never renames/deletes an account folder. Global playback settings remain shared.
+- Importing a legacy profile preserves the original data and disables imported cloud sync until you re-enable it. Renaming or deleting a local playlist leaves account folders alone.
 - Folder subscriptions append new videos. Unsubscribing keeps imports; manually removed videos are not re-added by that subscription. Re-subscribing starts a fresh import.
-- Account synchronization is **additive**, not a two-way mirror: it never deletes existing favorites. New entries are scheduled after about 5 seconds; a 15-minute check retries failures.
+- Account synchronization is **additive**, not a two-way mirror: it never deletes existing favorites. New entries are scheduled after about 5 seconds; an hourly check retries failures.
 - Bilibili favorites store whole submissions: multiple parts of one video are favorited once. Part selection, ordering, and wallpaper settings remain local.
 - Logout disables account synchronization. A different account must select its own destination. Already submitted requests may finish after cancellation.
 
 ## Development
 
-Requires **Node.js 24** and npm. Electron is downloaded during dependency installation.
+For the Windows release, install Node.js 24, Rust MSVC, Visual Studio C++ Build Tools, 7-Zip, NSIS 3 and WebView2. From the repository root run the following commands.
 
-```sh
-git clone https://github.com/Cance1ed/BiliDesk.git
-cd BiliDesk
+```powershell
 npm ci
-npm run dev
+npm test
+npm run test:rust
+npm run dist:rust:win
 ```
 
-```sh
-npm test                 # Offline regression tests
-npm run build            # TypeScript + Vite production build
-npm run test:smoke       # Isolated Electron / preload check
-npm run dist:win         # Windows x64 NSIS installer
-npm run dist:mac         # Build on a Mac for its native CPU architecture
-npm run licenses         # Refresh installed production dependency notices
-```
-
-`npm run dev:web` provides a UI-only preview; browsers cannot log in, resolve media, or attach to the system desktop. Build Mac architectures separately with matching native dependencies.
-
-Optional integration checks:
-
-```sh
-npm run test:live
-npm run test:playback
-node scripts/smoke.mjs --packaged --playback --portrait
-node scripts/smoke.mjs --packaged --startup=enabled
-node scripts/smoke.mjs --packaged --startup=disabled
-node scripts/smoke.mjs --packaged --startup=empty
-node scripts/smoke.mjs --packaged --startup=shuffle # Deterministic random-launch regression
-node scripts/smoke.mjs --packaged --preview # CDN fallback, preview errors and shuffle controls
-node scripts/smoke.mjs --packaged --visibility # Windows native visibility + progress regression
-```
-
-Live/playback checks use public Bilibili content and isolated temporary data. Playback tests temporarily attach a wallpaper and restore the desktop afterward. Portrait tests use original local synthetic videos. Run packaged checks from the repository root after building a package; set `BILIDESK_RELEASE_DIR` if the build output is not in `release/`. On macOS the playback check also asserts the wallpaper sits between the desktop and its icons.
-
-See [verification notes](docs/verification.md), the [detailed Chinese guide](docs/guide.zh-CN.md), and the desktop build configuration under `.github` for more information.
-
-**CI is not active yet.** The build configuration is provided as a [workflow template](.github/workflow-templates/README.md); the publishing credential did not have GitHub's `workflow` scope. Local builds work independently of GitHub Actions.
+See [native builds and offscreen tests](docs/native.md) and the [legacy Electron guide in Chinese](docs/guide.zh-CN.md). The older `npm run dist:win` command still builds Electron.
 
 ## Privacy & limitations
 
-- Cookies stay in Electron's main process and are encrypted by the OS through `safeStorage`. If encryption is unavailable, login lasts only for the current session.
-- Data locations: Windows `%APPDATA%/BiliDesk`; macOS `~/Library/Application Support/BiliDesk`. `library.json` contains playlists, settings, subscriptions, and sync targets; `account.enc` contains encrypted credentials.
-- Bilibili web APIs may change or restrict requests. Private, paid, regional, and membership-only content remains subject to account permissions; access controls are not bypassed.
-- Public APIs, playback, and tiling were tested on Windows 11 and macOS (Apple Silicon). **Real-account QR confirmation, private/VIP content, and favorite writes still require account acceptance testing.** Writes have been tested with simulated transport, not a personal account.
-- One selected display is supported at a time. Offline caching, live streams, bangumi links, HDR/HEVC, and pause for foreground full-screen apps are not included.
-- The Alpine preview is AI-generated illustrative artwork, not a preloaded Bilibili video. Fixture screenshots/videos are labeled synthetic.
+- Windows stores playlists and settings in `%APPDATA%\BiliDesk Native`. Windows DPAPI protects sign-in data in `account.enc`. Keep account files and playlists out of public issue reports.
+- Bilibili API changes, regional restrictions and account permissions may affect playback. Release tests did not write to real account favorites. One target display is supported at a time. GPU features require compatible hardware and drivers.
+- Screenshots show synthetic data and illustrative scenery. BiliDesk is independent of Bilibili. Use only content you are authorized to access and play.
 
 ## License & credits
 
-**[Apache License 2.0](LICENSE)** permits use, modification, and distribution, including commercial use, subject to its terms, and includes an express contributor patent grant. Dependencies retain their own licenses; see [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.txt). Electron/Chromium notices ship with the packaged runtime.
-
-Built with Electron, React, TypeScript, Vite, Koffi, Lucide, and node-qrcode. API research references the [community Bilibili API documentation](https://github.com/bilibili-plugins/bilibili-api-collect). BiliDesk is independent and is not affiliated with or endorsed by Bilibili. Only play content you are authorized to access and use.
+BiliDesk uses the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE). The installed `THIRD_PARTY_NOTICES.txt` includes license notices and source references for Rust and frontend dependencies and the separate mpv and FFmpeg executables. API research references the [community documentation](https://github.com/bilibili-plugins/bilibili-api-collect).

@@ -1,0 +1,6 @@
+{
+  "name": "bilidesk",
+  "productName": "BiliDesk",
+  "version": "0.6.5",
+  "main": "migrate-session.cjs"
+}

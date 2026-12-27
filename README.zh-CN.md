@@ -3,10 +3,14 @@
   <h1>BiliDesk</h1>
   <p>让喜欢的 Bilibili 视频，成为桌面的风景。</p>
   <p><a href="README.md">English</a> · <strong>简体中文</strong></p>
-  <p><a href="https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.5">下载预览版</a> · <a href="#快速开始">快速开始</a> · <a href="https://github.com/Cance1ed/BiliDesk/issues">反馈问题</a></p>
+  <p><a href="https://github.com/Cance1ed/BiliDesk/releases/tag/v0.7.0">下载 Windows 正式版</a> · <a href="#快速开始">快速开始</a> · <a href="https://github.com/Cance1ed/BiliDesk/issues">反馈问题</a></p>
 </div>
 
-基于 Electron 的动态壁纸应用，支持 Bilibili 播放列表、收藏夹订阅、合集导入和同步竖屏三联 / N 联效果。当前应用界面为简体中文。
+BiliDesk 支持 Bilibili 播放列表、收藏夹订阅、合集导入和同步竖屏三联 / N 联效果。当前应用界面为简体中文。
+
+**Windows v0.7.0 正式版** · [下载安装包](https://github.com/Cance1ed/BiliDesk/releases/download/v0.7.0/BiliDesk-0.7.0-win-x64-Setup.exe) · [便携 ZIP](https://github.com/Cance1ed/BiliDesk/releases/download/v0.7.0/BiliDesk-0.7.0-win-x64.zip) · [SHA-256 校验](https://github.com/Cance1ed/BiliDesk/releases/download/v0.7.0/SHA256SUMS-v0.7.0.txt)
+
+Windows 版使用 Rust、系统 WebView2 和 mpv。关闭管理面板可释放界面内存，壁纸仍在托盘运行。详见[原地升级、构建与内存实测](docs/native.md)。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-desktop-dark.png" />
@@ -15,8 +19,10 @@
 
 ## 功能
 
-- **随机播放与预览修复（v0.6.5）**：随机模式下，首次启动、重新启用和失败跳过均随机选择视频；点击具体视频的播放按钮仍会点播该视频。媒体连接或 HTTP 请求失败时尝试 B 站提供的备用线路，预览提示区分加载、解码与媒体源不可用。
-- **启动后自动播放（v0.6.1）**：默认开启，旧配置升级后也默认开启；打开应用即按所选播放模式播放当前列表，空列表保持待机，可在播放设置中关闭。「开机启动」仍需单独手动开启。
+- **GPU 视频增强** 默认关闭。在「播放设置」中可单独开启 NVIDIA RTX 超分、光流倍帧或两者。超分默认用于短边低于 1440p 且需要放大的片源。倍帧要求长边小于 3840、短边小于 2160、帧率低于 40 fps，默认跳过 4K。各门槛可调整。
+- **连续轮播** 换片时保留上一帧，下一条出画后再切换。遇到断流会尝试续传和从上次进度重新加载，持续掉帧时自动回退。
+- **遮挡暂停** 桌面完全被遮挡时保留画面并暂停，露出后自动续播。锁屏时可释放播放器，手动暂停不会被自动解除。
+- **启动选项** 「启动后自动播放」默认开启，「开机启动」默认关闭。需要登录 Windows 后自动播放时，在「播放设置 → 系统与性能」中同时开启两项。
 
 - **匿名播放**：BV / av 号、视频 URL、b23.tv 短链、指定分 P，支持批量添加、搜索、排序、去重。
 - **多个自定义播放列表**：最多 20 个，支持新建、重命名、复制、切换和删除；各自保存视频、订阅及云端同步目标，复制时不继承订阅和账号同步。
@@ -28,8 +34,6 @@
 - **竖屏自动联屏**：普通 16:9 屏幕上自动三联，也可指定 2～8 联；各列共用一个视频解码器和一份声音。
 - **原生质感界面**：macOS 风格设计，跟随系统浅色 / 深色外观；macOS 上侧栏为半透明材质；动效短促、可随时打断，并遵循「减弱动态效果」「降低透明度」「增强对比度」设置。
 - **桌面控制**：顺序 / 随机 / 单曲循环，屏幕选择、音量、画面适配、定时切换、托盘控制、锁屏 / 睡眠暂停、可选电池暂停。
-- **进度线平滑刷新（v0.6.4）**：按屏幕刷新节奏读取真实播放进度，消除逐格前进的感觉；暂停或缓冲时冻结，换视频归零。进度条仍默认关闭。
-- **遮挡暂停与顶部进度线（v0.6.3）**：默认在最大化、全屏或多个窗口完全覆盖壁纸所在屏幕的工作区域时暂停，重新可见后从原进度继续；保留手动暂停。可选顶部 2 像素细进度线，默认关闭。两个开关位于「播放设置 → 系统与性能」。已实测 Windows，macOS 实现待实机验证。
 
 ![多播放列表与新建收藏夹，使用模拟账号数据](docs/screenshot-playlists.png)
 
@@ -39,18 +43,15 @@
 
 ## 下载与平台状态
 
-**[Windows x64 v0.6.5](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.5)** · **[macOS（Apple 芯片）v0.6.0](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.0)**：早期预览版，各 Release 均附 SHA-256 校验文件。已发布的 Mac v0.6.0 包不含后续自动播放、列表编辑、遮挡暂停、顶部进度线及本次播放修复；共享的 v0.6.5 源码已包含这些功能，但尚未在 Mac 上重新构建和验证。
+| 平台                                 | 下载与验证范围                                                                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Windows 11 x64                       | [v0.7.0 正式版](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.7.0)，需要 WebView2，安装包未签名   |
+| macOS Apple 芯片                     | [v0.6.0 预览版](https://github.com/Cance1ed/BiliDesk/releases/tag/v0.6.0)，未公证，不含新版 Windows 功能 |
+| Windows 10、混合 DPI 多屏、Intel Mac | 尚未完整验证                                                                                             |
 
-| 平台                      | 状态                                                                      |
-| ------------------------- | ------------------------------------------------------------------------- |
-| macOS Apple 芯片          | v0.6.0 DMG 已构建并实测：壁纸位于桌面图标之下、播放、竖屏联屏、收藏夹订阅 |
-| Windows 11 x64            | v0.6.5 安装包已构建并实测：随机起播、失败跳过、备用线路与预览错误提示     |
-| macOS Intel               | 尚未构建和测试                                                            |
-| Windows 10 / 多屏混合 DPI | 尚未完整验证                                                              |
+**升级** 请先在托盘退出 BiliDesk，再运行安装包。已识别的安装会沿用原目录，保留播放列表、设置及加密登录文件。旧版登录已失效或无法迁移时需重新扫码。便携版请完整解压，再运行 BiliDesk.exe。便携版与安装版共用当前用户的数据目录。
 
-安装包未签名，macOS 版未经公证。首次打开时 macOS 会提示无法验证该 App：前往「系统设置 → 隐私与安全性」，在 BiliDesk 旁点「仍要打开」并确认。升级前从托盘退出旧版，本机配置会保留。
-
-**Windows 验证（2026-12-07）**：v0.6.5 通过 66 项离线测试、生产 / NSIS 打包及打包程序的播放回归。覆盖随机启动、重新启用、下一视频、失败跳过、指定视频点播、主线路 HTTP 403 后备用线路恢复、预览错误提示与重试；公开视频真实媒体请求也能正常解码。详见[验证记录及边界](docs/verification.md)。
+[Windows 验证记录及限制](docs/verification.md) · [GPU 门槛及故障恢复](docs/native.md)
 
 ## 快速开始
 
@@ -75,7 +76,7 @@
 
 在「播放设置 → 系统与性能」中设置：
 
-- **桌面被遮挡时暂停**默认开启，旧配置升级后也开启。约每秒检查壁纸所在屏幕，最大化、全屏或多个窗口覆盖整个工作区域时暂停；部分遮挡、其他屏幕窗口不触发。重新可见后从原进度继续，并保留手动暂停 / 停止及其他系统暂停条件。睡眠唤醒仍沿用重新取流策略。
+- **桌面被遮挡时暂停**默认开启，旧配置升级后也开启。播放时约每秒检查一次，遮挡暂停后约每 250 毫秒复查，最大化、全屏或多个窗口覆盖整个工作区域时暂停；部分遮挡、其他屏幕窗口不触发。重新可见后从原进度继续，并保留手动暂停 / 停止及其他系统暂停条件。睡眠唤醒仍沿用重新取流策略。
 - **壁纸顶部进度条**默认关闭。开启后显示 2 像素细线；v0.6.4 起按屏幕刷新节奏读取真实进度平滑推进，暂停或缓冲时冻结、换视频归零，竖屏联屏只显示一条；不拦截桌面点击，不提供拖动跳转。
 
 检测只使用窗口状态、范围与透明度，不读取窗口标题或截图；透明 / 异形窗口不逐像素判断。多显示器混合 DPI、独占全屏游戏及虚拟桌面切换仍待实机验证。
@@ -84,7 +85,7 @@
 
 ### 启动后自动播放
 
-自 v0.6.1 起，「播放设置 → 系统与性能 → 启动后自动播放」默认开启。每次启动应用时，从上次保存的当前列表第一个视频开始，沿用已保存的播放设置。空列表不会报错；首次添加视频后仍需点击「启用动态壁纸」。关闭开关后会记住选择，下次启动保持待机；同一次运行中手动停止、切换列表不会再次触发自动播放。已有电池、锁屏和睡眠暂停机制继续生效。
+自 v0.6.1 起，「播放设置 → 系统与性能 → 启动后自动播放」默认开启。每次启动应用时，按当前列表的播放模式选片，随机模式会随机起播，沿用已保存的播放设置。空列表不会报错；首次添加视频后仍需点击「启用动态壁纸」。关闭开关后会记住选择，下次启动保持待机；同一次运行中手动停止、切换列表不会再次触发自动播放。已有电池、锁屏和睡眠暂停机制继续生效。
 
 「开机启动」仍默认关闭；手动开启后，登录系统会启动托盘程序，再按「启动后自动播放」决定是否播放。不会恢复上次播放的时间点。
 
@@ -93,65 +94,31 @@
 ### 同步规则
 
 - 最多 20 个播放列表，每个列表最多 20 个订阅、1,000 个视频。切换列表会停止播放及旧列表的待处理同步；应用运行时只自动同步当前列表，已经提交的请求可能完成。
-- 升级会将旧列表迁移为「默认播放列表」，首次写入前将原文件备份为 `library.before-multi-playlists.json`。重命名或删除本地列表不修改账号收藏夹，播放设置仍为全局共享。
+- Windows 首次导入旧版资料时保留原数据，导入的云同步默认关闭。重命名或删除本地列表不会修改账号收藏夹。
 - 订阅只追加新视频；取消订阅保留已导入内容。手动移除的视频不会被同一订阅重新添加，取消后重新订阅则重新导入。
-- 账号同步为**追加保存**，不是双向镜像，不删除原有收藏。新增视频约 5 秒后安排同步，每 15 分钟复查或重试。
+- 账号同步为**追加保存**，不是双向镜像，不删除原有收藏。新增视频约 5 秒后安排同步，每小时复查或重试。
 - Bilibili 按稿件收藏，同一视频的多个分 P 只收藏一次；分 P 选择、顺序和壁纸设置保存在本机。
 - 退出登录关闭账号同步，换账号需重新选择目标；停止时已经提交的请求可能完成。
 
 ## 本地开发
 
-需要 **Node.js 24** 和 npm，安装依赖时下载 Electron。
+Windows 需要 Node.js 24、Rust MSVC、Visual Studio C++ 构建工具、7-Zip、NSIS 3 和 WebView2。在仓库根目录执行以下命令。
 
-```sh
-git clone https://github.com/Cance1ed/BiliDesk.git
-cd BiliDesk
+```powershell
 npm ci
-npm run dev
+npm test
+npm run test:rust
+npm run dist:rust:win
 ```
 
-```sh
-npm test                 # 离线回归测试
-npm run build            # TypeScript 检查 + Vite 生产构建
-npm run test:smoke       # 隔离数据的 Electron / preload 检查
-npm run dist:win         # Windows x64 NSIS 安装包
-npm run dist:mac         # 在 Mac 上构建本机 CPU 架构安装包
-npm run licenses         # 更新已安装的生产依赖许可声明
-```
-
-`npm run dev:web` 仅预览界面，浏览器不能登录、解析媒体或挂载系统桌面。Mac 两种架构应分别安装对应原生依赖。
-
-可选集成测试：
-
-```sh
-npm run test:live
-npm run test:playback
-node scripts/smoke.mjs --packaged --playback --portrait
-node scripts/smoke.mjs --packaged --startup=enabled
-node scripts/smoke.mjs --packaged --startup=disabled
-node scripts/smoke.mjs --packaged --startup=empty
-node scripts/smoke.mjs --packaged --startup=shuffle # 固定随机输入验证自动启动
-node scripts/smoke.mjs --packaged --preview # 备用线路、预览提示与随机播放交互
-node scripts/smoke.mjs --packaged --visibility # Windows 原生遮挡 / 进度条回归
-```
-
-联网 / 播放测试使用公开 Bilibili 内容及隔离临时数据，会短暂挂载壁纸并在结束后恢复桌面。竖屏测试使用原创本地合成视频。打包测试需先构建安装包，并从仓库根目录执行；构建输出不在 `release/` 时设置 `BILIDESK_RELEASE_DIR`。在 macOS 上，播放测试还会检查壁纸窗口位于桌面与桌面图标之间。
-
-更多信息见[验证记录](docs/verification.md)、[详细使用说明](docs/guide.zh-CN.md)及 `.github` 下的桌面构建配置。
-
-**CI 暂未启用。** 当前发布凭据没有 GitHub `workflow` 权限，构建配置以[工作流模板](.github/workflow-templates/README.md)提供，可在取得相应权限后启用；本机构建不依赖 GitHub Actions。
+[原生版构建与离屏测试](docs/native.md) · [历史 Electron 版指南](docs/guide.zh-CN.md)。原有的 `npm run dist:win` 仍用于 Electron。
 
 ## 隐私与限制
 
-- Cookie 留在 Electron 主进程，通过 `safeStorage` 使用系统加密；系统加密不可用时只保留当次登录。
-- 数据目录：Windows `%APPDATA%/BiliDesk`；macOS `~/Library/Application Support/BiliDesk`。`library.json` 保存列表、设置、订阅与同步目标；`account.enc` 保存加密凭据。
-- Bilibili 网页接口可能变更或限制请求；私有、付费、地区限制和会员内容仍受账号权限约束，应用不绕过访问控制。
-- 已在 Windows 11 和 macOS（Apple 芯片）上验证公开接口、播放及联屏。**真实账号扫码确认、私有 / VIP 内容及收藏写入仍需账号验收**；收藏写入使用模拟传输测试，尚未使用个人账号实测。
-- 一次支持一个所选显示器，不包含离线缓存、直播、番剧、HDR / HEVC、前台全屏应用自动暂停。
-- 阿尔卑斯山预览是 AI 生成的示意素材，不是预置 Bilibili 视频。测试截图及测试片已标注为合成数据。
+- Windows 版在 `%APPDATA%\BiliDesk Native` 保存播放列表与设置。登录信息由 Windows DPAPI 加密后写入 `account.enc`。请勿将账号文件或播放列表上传到公开问题中。
+- Bilibili 网页接口、地区限制和账号权限可能影响播放。正式版未用真实账号做收藏写入测试。一次支持一个目标显示器。GPU 增强需要兼容的显卡和驱动。
+- 截图使用模拟资料，山景为示意图。项目独立开发，与哔哩哔哩无隶属关系。请只使用有权访问和播放的内容。
 
 ## 许可证与致谢
 
-采用 **[Apache License 2.0](LICENSE)**。遵守条款即可使用、修改、分发和商用，并包含明确的贡献者专利授权。第三方依赖保留各自许可证，详见 [NOTICE](NOTICE) 与[第三方许可声明](THIRD_PARTY_NOTICES.txt)；Electron / Chromium 声明随运行时打包。
-
-使用 Electron、React、TypeScript、Vite、Koffi、Lucide 和 node-qrcode 构建，接口研究参考[社区 Bilibili API 文档](https://github.com/bilibili-plugins/bilibili-api-collect)。BiliDesk 是独立项目，与 Bilibili 官方无隶属或背书关系。请仅播放你有权访问和使用的内容。
+BiliDesk 采用 [Apache License 2.0](LICENSE)。详见 [NOTICE](NOTICE)。安装目录的 `THIRD_PARTY_NOTICES.txt` 包含 Rust 和前端依赖、独立的 mpv 和 FFmpeg 的许可与源码地址。接口研究参考[社区文档](https://github.com/bilibili-plugins/bilibili-api-collect)。

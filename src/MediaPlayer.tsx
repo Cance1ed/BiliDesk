@@ -69,7 +69,7 @@ export function MediaPlayer({
   };
   const playAudio = () => {
     const a = audio.current;
-    if (a && !video.current?.paused)
+    if (a && !video.current?.paused && !video.current?.muted)
       a.play().catch((error) => {
         if (a.isConnected && settings.volume > 0) reportPlayError(error);
       });
@@ -95,13 +95,19 @@ export function MediaPlayer({
         media.volume = settings.volume / 100;
         media.muted = settings.volume === 0;
       }
+    if (settings.volume > 0) playAudio();
+    else audio.current?.pause();
   }, [settings.volume, stream.video]);
   useEffect(() => {
     const v = video.current,
       a = audio.current;
     return () => {
-      v?.pause();
-      a?.pause();
+      for (const media of [v, a]) {
+        if (!media) continue;
+        media.pause();
+        media.removeAttribute('src');
+        media.load();
+      }
     };
   }, []);
   return (
@@ -133,7 +139,8 @@ export function MediaPlayer({
           updateProgress();
           const a = audio.current,
             v = video.current;
-          if (a && v && Math.abs(a.currentTime - v.currentTime) > 0.35) a.currentTime = v.currentTime;
+          if (a && v && !v.muted && Math.abs(a.currentTime - v.currentTime) > 0.35)
+            a.currentTime = v.currentTime;
         }}
         onVolumeChange={() => {
           const a = audio.current,
@@ -141,6 +148,8 @@ export function MediaPlayer({
           if (a && v) {
             a.volume = v.volume;
             a.muted = v.muted;
+            if (v.muted || v.volume === 0) a.pause();
+            else playAudio();
           }
         }}
         onEnded={() => {
@@ -179,11 +188,15 @@ export function MediaPlayer({
           <span>{columns} 联屏</span>
         </div>
       )}
-      {stream.audio && (
+      {stream.audio && (controls || settings.volume > 0) && (
         <audio
           ref={audio}
           src={stream.audio}
-          preload="auto"
+          preload={settings.volume > 0 ? 'auto' : 'none'}
+          onLoadedMetadata={(event) => {
+            if (video.current) event.currentTarget.currentTime = video.current.currentTime;
+            playAudio();
+          }}
           muted={settings.volume === 0}
           onError={(event) => callbacks.current.onError?.(mediaError(event.currentTarget))}
         />

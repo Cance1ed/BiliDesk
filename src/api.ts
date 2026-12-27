@@ -79,3 +79,9 @@ export const qualityName = (quality: number) =>
   ({ 16: '360P', 32: '480P', 64: '720P', 74: '720P 60', 80: '1080P', 120: '4K' })[quality] || '自动';
 export const duration = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+export function thumbnail(cover: string) {
+  if (!cover) return undefined;
+  return /^https:\/\/[\w.-]+\.(hdslb|biliimg)\.com\/[^?@]+\.(jpe?g|png|webp)$/i.test(cover)
+    ? cover + '@240w_135h_1c.webp'
+    : cover;
+}

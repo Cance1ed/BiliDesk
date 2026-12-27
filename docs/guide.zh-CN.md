@@ -1,5 +1,7 @@
 # BiliDesk
 
+> 本文记录旧版 Electron 的使用和构建方式。Windows v0.7.0 请先阅读[新版使用说明](../README.zh-CN.md)及[原生版构建与迁移](native.md)。
+
 把 Bilibili 视频放到 Windows / macOS 桌面上。Electron + React + TypeScript，独立壁纸播放器，默认静音。
 
 ![BiliDesk](screenshot-desktop.png)
